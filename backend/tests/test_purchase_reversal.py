@@ -23,6 +23,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select, text
 
+from app.core.business_time import business_today
 from app.core.database import AsyncSessionLocal
 from app.models.audit_log import AuditLog
 from app.models.medicine_batch import MedicineBatch
@@ -728,9 +729,13 @@ class TestSupplierFiguresAfterReversal:
         )
         assert paid.status_code == 200, paid.text
 
+        # "Today" as the business sees it (its own timezone), the same day the
+        # KPIs are sliced by. The database's UTC date is still yesterday for the
+        # first hours after local midnight, which made this test fail between
+        # 00:00 and 03:00 in Nairobi.
         async with AsyncSessionLocal() as db:
-            today = (await db.execute(select(func.date(func.current_timestamp())))).scalar_one()
-        params = {"start_date": today, "end_date": today}
+            today = await business_today(db)
+        params = {"start_date": today.isoformat(), "end_date": today.isoformat()}
         before = (await client.get("/api/v1/suppliers/kpis", params=params, headers=headers)).json()
         assert (before["total_purchased"], before["total_paid"], before["net_due"]) == (
             80.0,

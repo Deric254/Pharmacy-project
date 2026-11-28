@@ -291,6 +291,28 @@ async def health(db: Annotated[AsyncSession, Depends(get_db)]) -> dict[str, str]
     return {"status": "ok", "version": __version__}
 
 
+@app.get("/api/ecosystem/card", tags=["ecosystem"])
+async def ecosystem_card() -> dict[str, object]:
+    """The app's public "capability card" in the DericBI ecosystem contract
+    (dericbi.ecosystem/1): who it is and what it offers, so the owner's CRM can
+    list it with the other systems and watch that it is up. Fixed text only: no
+    business data, no licence details, nothing that needs a login, and only
+    relative paths."""
+    return {
+        "contract": "dericbi.ecosystem/1",
+        "id": "pharmacy-erp",
+        "name": "DericBI Pharmacy ERP",
+        "version": __version__,
+        "role": (
+            "runs a pharmacy: point of sale, stock with expiry dates, "
+            "purchasing, customers and reports"
+        ),
+        "offers": ["sales.pos", "stock.fefo", "purchasing", "customers", "reports", "backup"],
+        "accepts": ["import.customers"],
+        "health": "/health",
+    }
+
+
 # Must be registered LAST: FastAPI/Starlette match routes in
 # registration order, and this is a catch-all. Every API route above
 # already claims its own path first, so this only ever runs for
